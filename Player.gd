@@ -1,20 +1,32 @@
 extends Area2D
 
-
+signal hit
+	
 # Declare member variables here. Examples:
 # var a = 2
 # var b = "text"
 
 export var speed = 400
 var screen_size
+var joystick = null
+var joysticks
+
+
 
 # Called when the node enters the scene tree for the first time.
 func _ready():
 	screen_size = get_viewport_rect().size
 	hide()
 
+
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta):
+
+	if joystick == null:	
+		joysticks = get_tree().get_nodes_in_group("joystick")
+		if joysticks.size() > 0:
+			joystick = joysticks[0]
+	
 	var velocity = Vector2.ZERO
 	if Input.is_action_pressed("move_right"):
 		velocity.x += 1
@@ -25,7 +37,10 @@ func _process(delta):
 	if Input.is_action_pressed("move_down"):
 		velocity.y += 1
 	
-	if velocity.x != 0:
+	if joystick != null:
+		velocity += joystick.direction
+	
+	if abs(velocity.x) > abs(velocity.y):
 		$AnimatedSprite.animation = "walk"
 		$AnimatedSprite.flip_v = false
 		# See the note below about boolean assignment.
@@ -43,3 +58,15 @@ func _process(delta):
 	position += velocity * delta
 	position.x = clamp(position.x, 0, screen_size.x)
 	position.y = clamp(position.y, 0, screen_size.y)
+
+
+func _on_Player_body_entered(_body):
+	hide() 
+	emit_signal('hit')
+	
+	$CollisionShape2D.set_deferred("disabled", true)
+	
+func start(pos):
+	position = pos
+	show()
+	$CollisionShape2D.disabled = false
